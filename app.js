@@ -119,13 +119,21 @@ function detail(x) {
       x.points.map(v => "<li>" + esc(v) + "</li>").join("") +
       "</ul></section>"
     : "";
+  const usage = (x.usage || []).length
+    ? '<section class="d-sec"><h3>使用指南 · 快速上手</h3><ul class="feat-list">' +
+      x.usage.map(v => "<li>" + esc(v) + "</li>").join("") +
+      "</ul></section>"
+    : "";
+  const feedback = x.feedback
+    ? '<section class="d-sec"><h3>开发进展与反馈通道</h3><p>' + esc(x.feedback) + "</p></section>"
+    : "";
   const gal = (x.gallery || []).length
     ? '<section class="d-sec"><h3>界面与功能图解</h3><div class="gal-list">' +
       x.gallery.map(g => '<figure class="gal-item"><img src="' + esc(g.src) + '" alt="' + esc(g.caption) + '" loading="lazy"><figcaption>' + esc(g.caption) + "</figcaption></figure>").join("") +
       "</div></section>"
     : "";
   const attr = x.attribution
-    ? '<section class="d-sec attr-box"><h3>开源来源与版权声明（MIT License）</h3><p>' + esc(x.attribution.note) +
+    ? '<section class="d-sec attr-box"><h3>' + esc(x.attribution.title || '开源来源与版权声明') + '</h3><p>' + esc(x.attribution.note) +
       '</p><div class="attr-meta"><span>上游项目：<a target="_blank" rel="noopener noreferrer" href="' + esc(x.attribution.upstreamUrl) + '">' + esc(x.attribution.upstreamName) + ' ↗</a></span><span>原作者：' + esc(x.attribution.upstreamAuthor) + "</span><span>协议：" + esc(x.attribution.license) + "</span></div></section>"
     : "";
   const hasRepo = /^https?:\/\//i.test(x.link);
@@ -139,7 +147,7 @@ function detail(x) {
     (upUrl ? '<a class="secondary-link" target="_blank" rel="noopener noreferrer" href="' + esc(upUrl) + '">访问上游开源项目 ↗</a>' : "") +
     '<button id="star" class="secondary"></button></div>' +
     '<section class="d-sec"><h3>这是什么</h3><p>' + esc(x.what || x.detail || "") + "</p></section>" +
-    aud + pts + gal + attr +
+    aud + pts + usage + gal + feedback + attr +
     '<div class="d-tags">' + tags(x) + "</div>"
   );
   const star = $("#star");
@@ -270,11 +278,7 @@ function buildOrbitPlanets() {
       "<p>" + esc(item.summary) + "</p>" +
       "<em>点击查看详情 ↗</em>" +
       "</div>";
-    btn.onclick = () => detail(item);
-    btn.onmouseenter = () => { orbitPaused = true; };
-    btn.onmouseleave = () => { orbitPaused = false; };
-    btn.onfocus = () => { orbitPaused = true; };
-    btn.onblur = () => { orbitPaused = false; };
+    btn.onclick = () => { btn.blur(); detail(item); };
     orbitHost.append(btn);
     planetNodes.push({
       el: btn,
@@ -372,9 +376,10 @@ function paint(t) {
     ctx.restore();
   }
 
-  // Update 3D Earth-orbiting product planets with silky velocity damping on hover
+  // Update 3D Earth-orbiting product planets with silky velocity damping on live hover
   if (orbitHost && planetNodes.length) {
-    orbitSpeedFactor += ((orbitPaused ? 0 : 1) - orbitSpeedFactor) * 0.085;
+    const isHoveringPlanet = !!orbitHost.querySelector(".orbit-planet:hover, .orbit-planet:focus-visible");
+    orbitSpeedFactor += ((isHoveringPlanet ? 0 : 1) - orbitSpeedFactor) * 0.085;
     const stageRect = orbitHost.getBoundingClientRect();
     const sw = stageRect.width, sh = stageRect.height;
     for (const p of planetNodes) {
